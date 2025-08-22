@@ -1,0 +1,200 @@
+Memo: Durcissement (Hardening) 
+
+Ce mémo a pour objectif de décrire les étapes essentielles pour durcir la sécurité d'un serveur privé virtuel (VPS) ou d'une instance cloud. Le durcissement est un ensemble de mesures proactives visant à réduire la surface d'attaque d'un système en désactivant les fonctionnalités inutiles, en configurant correctement les services et en surveillant l'activité.
+1. Mises à jour et Hygiène de base
+
+La première ligne de défense est de maintenir le système à jour et de respecter les bonnes pratiques.
+
+    Mettre à jour le système d'exploitation : Assurez-vous que tous les paquets sont à jour. Exécutez régulièrement les commandes suivantes :
+
+        Pour Debian/Ubuntu : sudo apt update && sudo apt upgrade -y
+
+        Pour CentOS/RHEL : sudo dnf update -y
+
+    Automatiser les mises à jour de sécurité :
+
+        Pour Debian/Ubuntu : Installez unattended-upgrades. sudo apt install unattended-upgrades puis configurez-le.
+
+        Pour CentOS/RHEL : Installez dnf-automatic. sudo dnf install dnf-automatic puis activez le service : sudo systemctl enable --now dnf-automatic.timer
+
+    Créer un utilisateur non-root : N'utilisez jamais le compte root pour les tâches quotidiennes. Créez un utilisateur standard avec des privilèges limités.
+
+        adduser votre_utilisateur
+
+        usermod -aG sudo votre_utilisateur (pour lui donner les droits sudo sur Debian/Ubuntu)
+
+        usermod -aG wheel votre_utilisateur (pour les droits sudo sur CentOS/RHEL)
+
+2. Configuration du pare-feu
+
+Le pare-feu est crucial pour filtrer le trafic réseau et bloquer les connexions non désirées.
+
+    Activer un pare-feu :
+
+        Pour Debian/Ubuntu : Utilisez UFW (Uncomplicated Firewall).
+
+        Pour CentOS/RHEL : Utilisez firewalld.
+
+    Bloquer tout par défaut : La politique par défaut doit être de bloquer le trafic entrant et sortant non autorisé.
+
+        UFW : sudo ufw default deny incoming && sudo ufw default allow outgoing
+
+        firewalld : La zone publique par défaut est configurée pour bloquer le trafic non autorisé.
+
+    Autoriser uniquement les ports nécessaires : Ouvrez seulement les ports que vous utilisez (SSH, HTTP/S, etc.).
+
+        UFW :
+
+            sudo ufw allow ssh
+
+            sudo ufw allow http
+
+            sudo ufw allow https
+
+            sudo ufw enable
+
+            sudo ufw status verbose
+
+        firewalld :
+
+            sudo firewall-cmd --add-service=ssh --permanent
+
+            sudo firewall-cmd --add-service=http --permanent
+
+            sudo firewall-cmd --add-service=https --permanent
+
+            sudo firewall-cmd --reload
+
+            sudo firewall-cmd --list-all
+
+3. Sécurisation de l'accès SSH
+
+L'accès à distance est une cible privilégiée pour les attaquants.
+
+    Désactiver la connexion root : Modifiez le fichier de configuration SSH (/etc/ssh/sshd_config).
+
+        PermitRootLogin no
+
+    Utiliser l'authentification par clé SSH : C'est beaucoup plus sûr que les mots de passe.
+
+        Sur votre machine locale : ssh-keygen -t ed25519 -C "votre_email@example.com" (recommandé)
+
+        Copiez la clé publique sur le serveur : ssh-copy-id -i ~/.ssh/id_ed25519.pub votre_utilisateur@ip_du_serveur
+
+    Désactiver l'authentification par mot de passe :
+
+        Dans /etc/ssh/sshd_config, assurez-vous que : PasswordAuthentication no
+
+        ChallengeResponseAuthentication no
+
+        UsePAM yes (pour la prise en charge des modules d'authentification)
+
+    Changer le port par défaut : Pour éviter les scanners automatisés. Remplacez Port 22 par un autre numéro de port non standard (ex: Port 2222). N'oubliez pas d'autoriser ce nouveau port dans votre pare-feu.
+
+        sudo ufw allow 2222/tcp
+
+    Redémarrer le service SSH : sudo systemctl restart sshd
+
+4. Audit de sécurité et surveillance
+
+Un serveur sécurisé est un serveur surveillé. L'audit est un processus continu.
+Outils d'audit et de protection
+
+    Lynis : Un outil d'audit de sécurité complet. Il scanne le système pour des faiblesses.
+
+        Installation : sudo apt-get install lynis
+
+        Exécution : sudo lynis audit system
+
+    Fail2Ban : Un service qui protège contre les attaques par force brute.
+
+        Installation : sudo apt install fail2ban
+
+        Configuration : Créez une copie locale du fichier de configuration : sudo cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local
+
+        Modifiez jail.local pour définir les jails que vous voulez activer et le temps de bannissement (par ex. bantime = 1h).
+
+Bonnes pratiques d'audit
+
+    Vérification régulière : Exécutez un audit complet (avec Lynis) au moins une fois par mois.
+
+    Politique de mots de passe : Si d'autres services nécessitent des mots de passe, assurez-vous qu'ils sont forts.
+
+    Surveillance des logs : Utilisez Logwatch ou un outil de gestion des logs centralisé pour surveiller les activités suspectes.
+
+5. Mesures additionnelles
+
+    Désactiver les services inutiles : Moins de services en cours d'exécution signifie moins de points d'entrée potentiels.
+
+        systemctl list-unit-files --state=enabled
+
+        sudo systemctl disable nom_du_service
+
+    Sécuriser les permissions des fichiers :
+
+        chmod : Modifiez les permissions des fichiers et répertoires. Par exemple, chmod 644 fichier.txt (lecture/écriture pour l'utilisateur, lecture seule pour le groupe/autres)
+
+        chown : Changez la propriété des fichiers. Par exemple, chown -R votre_utilisateur:votre_groupe /var/www/mon_site
+
+    Utiliser des certificats SSL/TLS : Si votre serveur héberge des sites web, utilisez des certificats pour chiffrer les communications (ex: Let's Encrypt).
+
+    Limiter les ressources : Configurez des limites de ressources (CPU, RAM) pour les services et les utilisateurs pour prévenir les attaques par déni de service.
+
+6. Aperçu des fichiers de configuration et leur rôle
+
+Comprendre où et comment les services sont configurés est essentiel pour un bon hardening.
+
+    /etc/ssh/sshd_config : Fichier de configuration du service SSH. Permet de contrôler l'accès, l'authentification, les ports, etc.
+
+    /etc/ufw/ufw.conf : Fichier de configuration principal d'UFW (Uncomplicated Firewall).
+
+    /etc/fail2ban/jail.local : Fichier de configuration de Fail2Ban. Contient les règles pour bannir les adresses IP.
+
+    /etc/sudoers : Fichier qui gère les permissions pour la commande sudo. Modifiez-le uniquement avec la commande visudo.
+
+    /etc/hosts.allow et /etc/hosts.deny : Utilisés par le TCP Wrappers pour contrôler l'accès aux services réseau.
+
+7. Bonus: Commandes de Dépannage Général
+
+En cas de problème ou pour un audit rapide, voici quelques commandes essentielles à connaître :
+Information système et processus
+
+    uptime : Affiche depuis combien de temps le système est en ligne.
+
+    top : Affiche les processus en cours d'exécution et l'utilisation des ressources.
+
+    htop : Version plus interactive et lisible de top.
+
+    df -h : Affiche l'utilisation de l'espace disque de manière lisible.
+
+    du -sh * : Affiche la taille des fichiers et répertoires dans le répertoire courant.
+
+Réseau
+
+    ping [adresse] : Vérifie la connectivité réseau.
+
+    traceroute [adresse] : Affiche le cheminement d'un paquet vers une destination.
+
+    netstat -tulnp : Liste les ports d'écoute et les processus associés.
+
+    sudo lsof -i :[port] : Identifie le processus utilisant un port spécifique.
+
+Services et Logs
+
+    systemctl status [nom_du_service] : Affiche le statut détaillé d'un service.
+
+    systemctl start [nom_du_service] : Démarre un service.
+
+    systemctl restart [nom_du_service] : Redémarre un service.
+
+    journalctl -u [nom_du_service] : Affiche les logs d'un service spécifique.
+
+    tail -f /var/log/syslog : Suit les logs système en temps réel.
+
+Utilisateurs et connexions
+
+    who : Affiche les utilisateurs actuellement connectés.
+
+    w : Affiche les utilisateurs connectés et ce qu'ils font.
+
+    last : Affiche les dernières connexions au système.
