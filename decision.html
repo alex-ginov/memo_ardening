@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide Numérologique de Décision</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-3xl shadow-2xl w-full max-w-2xl text-center flex flex-col items-center">
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-6">Votre Guide de Décision Numérologique</h1>
+        <p class="text-gray-600 mb-8 max-w-md">Entrez votre date de naissance et votre nom complet pour une analyse numérologique complète.</p>
+
+        <!-- Input Section -->
+        <div class="space-y-4 w-full mb-8">
+            <!-- Name inputs -->
+            <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                <input type="text" id="firstName" placeholder="Prénom(s)" class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+                <input type="text" id="lastName" placeholder="Nom de famille" class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+            </div>
+            <!-- Date of birth inputs -->
+            <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                <input type="number" id="birthDay" placeholder="Jour de naissance (JJ)" min="1" max="31" class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+                <input type="number" id="birthMonth" placeholder="Mois de naissance (MM)" min="1" max="12" class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+                <input type="number" id="birthYear" placeholder="Année de naissance (AAAA)" min="1900" max="2100" class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+            </div>
+            <!-- Decision date input -->
+            <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                <input type="date" id="decisionDate" class="flex-1 p-3 rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition duration-300">
+            </div>
+        </div>
+
+        <button onclick="calculateNumerology()" class="w-full sm:w-auto px-8 py-4 bg-indigo-600 text-white font-bold rounded-2xl shadow-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transform transition-all duration-300 hover:scale-105">
+            Calculer
+        </button>
+
+        <!-- Results Section -->
+        <div id="results" class="mt-10 w-full space-y-6">
+            <!-- Les résultats seront insérés ici dynamiquement -->
+        </div>
+
+        <!-- Message Box -->
+        <div id="messageBox" class="mt-6 hidden p-4 text-sm text-red-700 bg-red-100 rounded-xl" role="alert"></div>
+
+    </div>
+
+    <script>
+        // Fonction simple pour afficher un message, évitant alert()
+        function showMessage(message, type = 'error') {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.textContent = message;
+            messageBox.className = `mt-6 p-4 text-sm rounded-xl transition-all duration-300 ${type === 'error' ? 'text-red-700 bg-red-100' : 'text-green-700 bg-green-100'}`;
+            messageBox.style.display = 'block';
+        }
+
+        // Fonction pour réduire un nombre à un seul chiffre (sauf les Nombres Maîtres)
+        function reduceToSingleDigit(number) {
+            if (number === 11 || number === 22 || number === 33) {
+                return number;
+            }
+            while (number > 9) {
+                number = String(number).split('').reduce((sum, digit) => sum + parseInt(digit), 0);
+            }
+            return number;
+        }
+
+        // Mapping des lettres à leurs valeurs numérologiques
+        const letterValues = {
+            'A': 1, 'J': 1, 'S': 1,
+            'B': 2, 'K': 2, 'T': 2,
+            'C': 3, 'L': 3, 'U': 3,
+            'D': 4, 'M': 4, 'V': 4,
+            'E': 5, 'N': 5, 'W': 5,
+            'F': 6, 'O': 6, 'X': 6,
+            'G': 7, 'P': 7, 'Y': 7,
+            'H': 8, 'Q': 8, 'Z': 8,
+            'I': 9, 'R': 9
+        };
+
+        // Fonctions de calcul basées sur le nom
+        function calculateNameNumber(name, isVowelsOnly = false) {
+            let total = 0;
+            const vowels = "AEIOUY";
+            name = name.toUpperCase().replace(/[^A-Z]/g, ''); // Nettoyer le nom
+
+            for (const char of name) {
+                if (isVowelsOnly) {
+                    if (vowels.includes(char)) {
+                        total += letterValues[char];
+                    }
+                } else {
+                    if (letterValues[char]) {
+                        total += letterValues[char];
+                    }
+                }
+            }
+            return reduceToSingleDigit(total);
+        }
+
+        // Définitions des nombres
+        const numerologyMeanings = {
+            1: { title: "Nouveaux départs, Action, Initiative", description: "Le 1 est le nombre du pionnier, du leader et de l'innovation. Il vous pousse à l'action et à l'indépendance." },
+            2: { title: "Coopération, Équilibre, Patience", description: "Le 2 est le nombre du partenaire, du médiateur et de l'harmonie. Il vous invite à collaborer et à faire preuve de diplomatie." },
+            3: { title: "Créativité, Communication, Expression", description: "Le 3 est le nombre de la joie de vivre, de l'art et de l'interaction sociale. Il encourage l'expression de soi et le partage." },
+            4: { title: "Stabilité, Travail, Organisation", description: "Le 4 est le nombre du bâtisseur, de la discipline et de la persévérance. C'est l'énergie pour établir des bases solides et durables." },
+            5: { title: "Changement, Liberté, Aventure", description: "Le 5 est synonyme de mouvement, d'adaptabilité et de nouvelles expériences. C'est une énergie qui encourage la prise de risque et la sortie de la routine." },
+            6: { title: "Harmonie, Responsabilité, Famille", description: "Le 6 est le nombre du protecteur, du soignant et de l'équilibre. Il met l'accent sur les responsabilités et l'amour au sein de la communauté et de la famille." },
+            7: { title: "Introspection, Analyse, Spiritualité", description: "Le 7 est le nombre du chercheur, de l'introspection et de la connaissance. Il vous invite à la réflexion, à l'étude et à vous connecter à votre intuition." },
+            8: { title: "Abondance, Pouvoir, Réussite", description: "Le 8 est le nombre de l'autorité, du succès matériel et de la justice. C'est une énergie puissante pour la gestion, la prospérité et la réalisation d'objectifs ambitieux." },
+            9: { title: "Fin de cycle, Lâcher-prise, Bilan", description: "Le 9 est le nombre de l'humanitaire, de la compassion et de l'achèvement. Il marque la fin d'un cycle et prépare le terrain pour un nouveau départ." },
+            11: { title: "Maître Nombre, Intuition, Illumination", description: "Le 11 est un nombre spirituel qui amplifie l'intuition et l'inspiration. Il vous pousse à concilier vos ambitions avec un but plus élevé, pour le bien des autres." },
+            "lifePath": { title: "Chemin de Vie (Mission)", description: "Ce nombre représente votre mission de vie et les qualités que vous êtes venu développer. Il est la fondation de toutes les autres vibrations." },
+            "expression": { title: "Nombre d'Expression (Talents)", description: "Ce nombre révèle vos talents, vos compétences et les opportunités que vous attirez dans votre vie pour atteindre votre plein potentiel. Il guide votre manière de vous exprimer dans le monde." },
+            "soulUrge": { title: "Nombre de l'Âme (Désirs Profonds)", description: "Ce nombre symbolise vos désirs les plus intimes, vos motivations cachées et les passions qui vous animent. Il représente votre moi intérieur, ce que votre âme aspire réellement." }
+        };
+
+        const strengthsAndWeaknesses = {
+            1: { strengths: "Indépendance, leadership, ambition, courage, originalité.", weaknesses: "Impatience, ego, domination, arrogance, difficulté à collaborer." },
+            2: { strengths: "Diplomatie, coopération, sensibilité, intuition, sens du détail.", weaknesses: "Indécision, timidité, dépendance, hypersensibilité, peur du conflit." },
+            3: { strengths: "Créativité, optimisme, sociabilité, sens de l'humour, expression de soi.", weaknesses: "Superficialité, dispersion, manque de discipline, éparpillement des énergies." },
+            4: { strengths: "Stabilité, fiabilité, sens de l'organisation, persévérance, sens pratique.", weaknesses: "Rigidité, entêtement, manque de flexibilité, difficulté à sortir de la routine." },
+            5: { strengths: "Adaptabilité, polyvalence, curiosité, liberté, esprit d'aventure.", weaknesses: "Impulsivité, irresponsabilité, inconstance, difficulté à s'engager." },
+            6: { strengths: "Compassion, sens de la responsabilité, amour de la famille, harmonie, altruisme.", weaknesses: "Tendance à se sacrifier, perfectionnisme, difficulté à dire non, surprotection." },
+            7: { strengths: "Introspection, sagesse, analyse, spiritualité, indépendance d'esprit.", weaknesses: "Solitude, scepticisme, manque d'ancrage, froideur émotionnelle, tendance à l'isolement." },
+            8: { strengths: "Autorité, leadership, sens des affaires, ambition, abondance.", weaknesses: "Matérialisme, autoritarisme, impatience, obsession du pouvoir." },
+            9: { strengths: "Compassion, humanisme, idéaliste, tolérance, altruisme.", weaknesses: "Lâcher-prise difficile, tendance à la mélancolie, utopie, manque de réalisme." },
+            11: { strengths: "Forte intuition, inspiration, leadership spirituel, visionnaire.", weaknesses: "Nervosité, tension, rêveur déconnecté de la réalité, difficulté à gérer le pouvoir." }
+        };
+
+        const evolutionRecommendations = {
+            1: "Pour évoluer, apprenez à collaborer et à écouter les autres. Pratiquez l'humilité et acceptez que l'aide des autres peut renforcer vos projets.",
+            2: "Pour évoluer, renforcez votre confiance en vous et vos propres opinions. Apprenez à vous affirmer sans craindre le conflit, car l'équilibre se trouve aussi dans la capacité à prendre position.",
+            3: "Pour évoluer, concentrez-vous sur un projet à la fois pour éviter l'éparpillement. Apprenez à canaliser votre créativité et à lui donner une structure pour obtenir des résultats concrets.",
+            4: "Pour évoluer, osez sortir de votre zone de confort. Pratiquez la flexibilité et accueillez les imprévus comme des opportunités d'apprendre et de grandir.",
+            5: "Pour évoluer, apprenez à être plus responsable et à honorer vos engagements. Donnez de la stabilité à votre vie pour que votre liberté ait une fondation solide.",
+            6: "Pour évoluer, mettez-vous en priorité de temps en temps. Apprenez à dire non et à poser des limites saines pour éviter l'épuisement et la frustration.",
+            7: "Pour évoluer, pratiquez l'ancrage et la connexion avec les autres. L'équilibre se trouve en combinant l'introspection avec le partage et les expériences du monde réel.",
+            8: "Pour évoluer, concentrez-vous sur l'aspect éthique de vos ambitions. Cultivez la générosité et l'empathie pour équilibrer votre désir de réussite matérielle.",
+            9: "Pour évoluer, apprenez à vous détacher des situations et des personnes pour pouvoir passer à autre chose. Acceptez que chaque fin est une opportunité pour un nouveau commencement.",
+            11: "Pour évoluer, ancrez votre intuition dans la réalité. Apprenez à exprimer vos idées de manière concrète et accessible pour qu'elles puissent inspirer les autres."
+        };
+
+        const vibrationTips = {
+            1: "Passez à l'action ! Commencez un nouveau projet ou une nouvelle routine. Affirmez-vous et prenez des initiatives.",
+            2: "Faites preuve de coopération. Écoutez attentivement les autres et cherchez des compromis. La patience est votre alliée.",
+            3: "Exprimez-vous ! Écrivez, dessinez ou parlez en public. Socialisez et partagez vos idées avec optimisme.",
+            4: "Concentrez-vous sur la structure. Mettez en place un plan, organisez votre espace de travail et soyez discipliné pour atteindre vos objectifs.",
+            5: "Acceptez le changement ! Essayez quelque chose de nouveau, sortez de votre routine et explorez des chemins inattendus.",
+            6: "Prenez soin de vos proches. Offrez votre aide et votre soutien. Créez un environnement harmonieux à la maison ou au travail.",
+            7: "Prenez du temps pour vous. Méditez, lisez, ou allez dans la nature. L'introspection est la clé de votre sagesse en ce moment.",
+            8: "Passez à l'action pour vos ambitions. Gérez vos finances, investissez et concentrez-vous sur le succès matériel.",
+            9: "Lâchez-prise ! Terminez les projets en cours, pardonnez et laissez derrière vous ce qui ne vous sert plus. Faites de la place pour le neuf.",
+            11: "Faites confiance à votre intuition. Écoutez votre petite voix intérieure et connectez-vous à votre côté spirituel. Inspirez les autres par votre vision."
+        };
+
+        // Fonction pour créer une carte de résultat simple
+        function createResultCard(type, number, meaning) {
+            const isMainNumber = type.includes("Chemin de Vie") || type.includes("Expression") || type.includes("Âme");
+            const numberClass = isMainNumber ? "text-indigo-700" : "text-indigo-600";
+            return `
+                <div class="bg-gray-50 p-6 rounded-2xl border border-gray-200 ${isMainNumber ? 'bg-indigo-100 border-indigo-300' : ''}">
+                    <h2 class="text-xl font-semibold text-gray-800">${type}</h2>
+                    <div class="flex items-center justify-center mt-3 mb-4">
+                        <span class="text-6xl font-extrabold ${numberClass}">${number}</span>
+                    </div>
+                    <h3 class="font-bold text-gray-900">${meaning.title}</h3>
+                    <p class="text-gray-600 mt-2">${meaning.description}</p>
+                </div>
+            `;
+        }
+        
+        // Fonction pour créer une carte de résultat détaillée avec points forts/faibles et recommandations
+        function createDetailedCard(number, title) {
+            const strengthsWeaknesses = strengthsAndWeaknesses[number] || { strengths: 'N/A', weaknesses: 'N/A' };
+            const recommendations = evolutionRecommendations[number] || 'N/A';
+            const tips = vibrationTips[number] || 'N/A';
+
+            return `
+                <div class="bg-white p-8 rounded-3xl shadow-lg w-full mt-6 text-left">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4">${title}</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-lg font-semibold text-green-700 mb-2">Points forts</h4>
+                            <p class="text-gray-600">${strengthsWeaknesses.strengths}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-semibold text-red-700 mb-2">Points faibles</h4>
+                            <p class="text-gray-600">${strengthsWeaknesses.weaknesses}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-semibold text-blue-700 mb-2">Recommandations pour évoluer</h4>
+                            <p class="text-gray-600">${recommendations}</p>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-semibold text-purple-700 mb-2">Conseils pour élever vos vibrations</h4>
+                            <p class="text-gray-600">${tips}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Fonction pour calculer le numéro de semaine ISO
+        function getWeekNumber(d) {
+            d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+            var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+            var weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+            return weekNo;
+        }
+
+        function calculateNumerology() {
+            try {
+                // Obtenir les entrées de l'utilisateur
+                const firstName = document.getElementById('firstName').value;
+                const lastName = document.getElementById('lastName').value;
+                const birthDay = parseInt(document.getElementById('birthDay').value);
+                const birthMonth = parseInt(document.getElementById('birthMonth').value);
+                const birthYear = parseInt(document.getElementById('birthYear').value);
+                const decisionDate = new Date(document.getElementById('decisionDate').value);
+
+                // Validation des entrées
+                if (!firstName || !lastName) {
+                    showMessage("Veuillez entrer votre nom et prénom.");
+                    return;
+                }
+                if (isNaN(birthDay) || isNaN(birthMonth) || isNaN(birthYear) || birthDay < 1 || birthDay > 31 || birthMonth < 1 || birthMonth > 12 || birthYear < 1900) {
+                    showMessage("Veuillez entrer une date de naissance valide.");
+                    return;
+                }
+                if (isNaN(decisionDate.getFullYear())) {
+                    showMessage("Veuillez entrer une date de décision valide.");
+                    return;
+                }
+
+                // Effacer le message précédent
+                document.getElementById('messageBox').style.display = 'none';
+
+                // Calculs basés sur le nom
+                const expressionNumber = calculateNameNumber(firstName + lastName);
+                const soulUrgeNumber = calculateNameNumber(firstName + lastName, true);
+                
+                // Composants de la date de décision
+                const decisionYear = decisionDate.getFullYear();
+                const decisionMonth = decisionDate.getMonth() + 1; // getMonth() retourne 0-11
+                const decisionDay = decisionDate.getDate();
+                const decisionWeek = getWeekNumber(decisionDate);
+
+                // Calculs basés sur la date
+                const lifePath = reduceToSingleDigit(reduceToSingleDigit(birthDay) + reduceToSingleDigit(birthMonth) + reduceToSingleDigit(birthYear));
+                const personalYear = reduceToSingleDigit(lifePath + reduceToSingleDigit(decisionYear));
+                const personalMonth = reduceToSingleDigit(personalYear + reduceToSingleDigit(decisionMonth));
+                const personalWeek = reduceToSingleDigit(personalYear + reduceToSingleDigit(decisionWeek));
+                const personalDay = reduceToSingleDigit(personalMonth + reduceToSingleDigit(decisionDay));
+
+                // Obtenir les significations
+                const lifePathMeaning = numerologyMeanings["lifePath"];
+                const personalYearMeaning = numerologyMeanings[personalYear];
+                const personalMonthMeaning = numerologyMeanings[personalMonth];
+                const personalWeekMeaning = numerologyMeanings[personalWeek];
+                const personalDayMeaning = numerologyMeanings[personalDay];
+                const expressionMeaning = numerologyMeanings["expression"];
+                const soulUrgeMeaning = numerologyMeanings["soulUrge"];
+
+                // Afficher les résultats
+                const resultsDiv = document.getElementById('results');
+                resultsDiv.innerHTML = '';
+                
+                // Nombres du nom
+                resultsDiv.innerHTML += createResultCard('Nombre d\'Expression', expressionNumber, expressionMeaning);
+                resultsDiv.innerHTML += createDetailedCard(expressionNumber, 'Analyse Détaillée de votre Nombre d\'Expression');
+                resultsDiv.innerHTML += createResultCard('Nombre de l\'Âme', soulUrgeNumber, soulUrgeMeaning);
+                resultsDiv.innerHTML += createDetailedCard(soulUrgeNumber, 'Analyse Détaillée de votre Nombre de l\'Âme');
+
+                // Nombres de la date de naissance
+                resultsDiv.innerHTML += createResultCard('Chemin de Vie', lifePath, lifePathMeaning);
+                resultsDiv.innerHTML += createDetailedCard(lifePath, 'Analyse Détaillée de votre Chemin de Vie');
+
+                // Nombres de la date de décision
+                resultsDiv.innerHTML += `<div class="mt-8 text-center w-full"><h2 class="text-2xl font-bold text-gray-900">Vibrations pour la date de décision</h2><p class="text-gray-600">Ces nombres influencent votre journée, semaine, mois et année.</p></div>`;
+                resultsDiv.innerHTML += createResultCard('Année Personnelle', personalYear, personalYearMeaning);
+                resultsDiv.innerHTML += createResultCard(`Semaine Personnelle (n°${decisionWeek})`, personalWeek, personalWeekMeaning);
+                resultsDiv.innerHTML += createResultCard('Mois Personnel', personalMonth, personalMonthMeaning);
+                resultsDiv.innerHTML += createResultCard('Jour Personnel', personalDay, personalDayMeaning);
+                resultsDiv.innerHTML += createDetailedCard(personalDay, 'Analyse Détaillée de votre Jour Personnel');
+
+            } catch (error) {
+                console.error("An error occurred during calculation:", error);
+                showMessage("Une erreur est survenue. Veuillez vérifier vos entrées.");
+            }
+        }
+
+        // Définir la date de décision sur la date d'aujourd'hui par défaut
+        window.onload = function() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = (today.getMonth() + 1).toString().padStart(2, '0');
+            const day = today.getDate().toString().padStart(2, '0');
+            document.getElementById('decisionDate').value = `${year}-${month}-${day}`;
+        };
+
+    </script>
+</body>
+</html>
